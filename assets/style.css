@@ -51,6 +51,7 @@ strong, b { font-weight: 700; }
 ::selection { background: var(--marker); color: var(--ink); }
 :focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
 
+.nb { white-space: nowrap; }   /* 소수: build_site.nb() 가 감싼다 */
 mark { color: inherit; background: linear-gradient(var(--marker), var(--marker)) 0 88% / 100% 45% no-repeat; }
 
 code {

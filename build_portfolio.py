@@ -24,7 +24,7 @@ from datetime import date
 from pathlib import Path
 
 from build_site import (
-    DETAIL_PAGES, HEAD_COMMON, WORK_CARDS, breaks, build_toc, heading, inline, period,
+    DETAIL_PAGES, HEAD_COMMON, WORK_CARDS, breaks, build_toc, heading, inline, nb, period,
     render_nav, slug, split_kv,
 )
 
@@ -345,11 +345,11 @@ def build_page(src: Path, resume_title: str, name: str, pending: list) -> str:
     outcome = WORK_CARDS[resume_title][1]
 
     return (PAGE
-            .replace("__CONTENT__", content)
+            .replace("__CONTENT__", nb(content))
             .replace("__TOC__", build_toc(content))
-            .replace("__LEAD_HTML__", f'<p class="lead">{breaks(inline(lead))}</p>' if lead else "")
+            .replace("__LEAD_HTML__", nb(f'<p class="lead">{breaks(inline(lead))}</p>') if lead else "")
             .replace("__META__", render_meta(meta))
-            .replace("__OUTCOME__", f'<p class="outcome">{outcome}</p>')
+            .replace("__OUTCOME__", nb(f'<p class="outcome">{outcome}</p>'))
             .replace("__HEAD__", HEAD_COMMON)
             .replace("__NAV__", render_nav("../index.html"))
             .replace("__BACK_ANCHOR__", back_anchor)

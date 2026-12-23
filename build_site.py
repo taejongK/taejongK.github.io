@@ -259,6 +259,15 @@ def inline(text: str) -> str:
     return out
 
 
+def nb(html_text: str) -> str:
+    """소수(18.1%, 0.91)를 줄바꿈되지 않게 감싼다. iOS Safari 는 keep-all 에서 소수점 뒤를 끊는다.
+
+    태그 안(속성값)은 건드리지 않는다.
+    """
+    return re.sub(r"(<[^>]+>)|(\d+\.\d+%?)",
+                  lambda m: m.group(1) or f'<span class="nb">{m.group(2)}</span>', html_text)
+
+
 def slug(text: str) -> str:
     """헤딩 앵커용 id. 한글은 그대로 두고 공백만 하이픈으로."""
     s = re.sub(r"[^\w가-힣\s-]", "", text).strip()
@@ -752,7 +761,7 @@ def main():
         + render_history(sections, companies, rows, total)
         + render_contact(profile)
     )
-    page = (PAGE.replace("__CONTENT__", content)
+    page = (PAGE.replace("__CONTENT__", nb(content))
                 .replace("__HEAD__", HEAD_COMMON)
                 .replace("__NAV__", render_nav())
                 .replace("__UPDATED__", date.today().strftime("%Y.%m.%d")))
