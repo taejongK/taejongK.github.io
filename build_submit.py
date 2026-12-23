@@ -30,6 +30,8 @@ from pathlib import Path
 ROOT = Path(__file__).parent
 SRC = ROOT / "resume.md"
 OUT = ROOT / "resume_submit.md"
+# 전화번호·주소는 공개 원본(resume.md)에 두지 않고 이 비공개 파일에서 끼워 넣는다.
+PRIVATE = ROOT / "resume_private.md"
 
 # 제출본에 남아 있으면 안 되는 표식
 FORBIDDEN = ("<!--", "-->", "작성 메모", "문서 지위", "형식 기준", "통합 출처")
@@ -59,6 +61,15 @@ def main() -> int:
         return 2
 
     body, comments, quotes = strip_working_notes(SRC.read_text(encoding="utf-8"))
+
+    if PRIVATE.exists():
+        private = [l for l in PRIVATE.read_text(encoding="utf-8").split("\n") if l.startswith("- ")]
+        body, n = re.subn(r"(?m)^(- 이메일:.*)$", lambda m: "\n".join([m.group(1)] + private), body, count=1)
+        if not n:
+            print("중단: 개인신상에 '- 이메일:' 줄이 없어 전화번호·주소를 넣을 자리를 찾지 못했습니다.", file=sys.stderr)
+            return 1
+    else:
+        print(f"주의: {PRIVATE.name} 이 없어 제출본에 전화번호·주소가 빠집니다.", file=sys.stderr)
 
     # --- 쓰기 전에 검사한다 ---
     leaked = [w for w in FORBIDDEN if w in body]

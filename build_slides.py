@@ -5,6 +5,7 @@ slides/deck.md → slides/portfolio.pdf (제출용 슬라이드 덱).
     python3 build_slides.py            # PDF 생성
     python3 build_slides.py --png      # 장별 PNG 도 함께 (검토용)
     python3 build_slides.py --check    # 검사만 하고 빌드하지 않음
+    python3 build_slides.py <덱.md>     # 다른 덱을 빌드 (같은 폴더의 theme.css 사용, <덱>.pdf 로 출력)
 
 ── 원본 규율 ─────────────────────────────────────────────────────────
 수치·기간의 기준은 resume.md 다. 덱은 거기서 압축할 뿐 새 수치를 만들지 않는다.
@@ -21,9 +22,10 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).parent
-SRC = ROOT / "slides" / "deck.md"
-THEME = ROOT / "slides" / "theme.css"
-OUT_PDF = ROOT / "slides" / "portfolio.pdf"
+_paths = [a for a in sys.argv[1:] if not a.startswith("--")]
+SRC = Path(_paths[0]).resolve() if _paths else ROOT / "slides" / "deck.md"
+THEME = SRC.parent / "theme.css"
+OUT_PDF = SRC.with_suffix(".pdf") if _paths else ROOT / "slides" / "portfolio.pdf"
 
 # ── 공개 전 차단 목록 ─────────────────────────────────────────────────
 # 개인정보와 자격증명은 여기서 직접 막는다.
@@ -94,8 +96,8 @@ def marp(args: list) -> None:
     if shutil.which("npx") is None:
         sys.exit("중단: npx 가 없습니다. Node.js 를 설치하세요.")
     cmd = ["npx", "--yes", "@marp-team/marp-cli@latest",
-           str(SRC), "--theme", str(THEME), "--allow-local-files"] + args
-    r = subprocess.run(cmd, capture_output=True, text=True)
+           str(SRC), "--theme", str(THEME), "--allow-local-files", "--html"] + args
+    r = subprocess.run(cmd, capture_output=True, text=True, stdin=subprocess.DEVNULL)  # stdin 이 열려 있으면 Marp 가 입력을 기다린다
     if r.returncode != 0:
         sys.exit(f"중단: Marp 렌더 실패\n{r.stderr[-1500:]}")
 
@@ -122,9 +124,9 @@ def main() -> None:
     if png:
         marp(["--images", "png", "-o", str(SRC.parent / "png" / "slide.png")])
         pngs = sorted((SRC.parent / "png").glob("*.png"))
-        print(f"검토용 PNG {len(pngs)}장: slides/png/")
+        print(f"검토용 PNG {len(pngs)}장: {(SRC.parent / 'png').relative_to(ROOT)}/")
 
-    print("\n※ slides/ 는 .gitignore 대상입니다. 저장소에 올라가지 않습니다.")
+    print("\n※ slides/ 와 applications/ 는 .gitignore 대상입니다. 저장소에 올라가지 않습니다.")
 
 
 if __name__ == "__main__":

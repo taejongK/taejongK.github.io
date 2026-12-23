@@ -21,6 +21,8 @@ projects/
 # resume.md · portfolio/*.md 는 공개 원본이라 커밋한다(빌드가 원본까지 금칙어 검사).
 # 연봉 등 비공개 정보는 resume.md 에 적지 않는다. 산출물인 제출본만 비공개다.
 resume_submit.md
+# 전화번호·주소. 제출본을 만들 때만 끼워 넣는다.
+resume_private.md
 resume_submit.docx
 # 슬라이드 덱 원본과 산출물. 제출용이므로 저장소에 올리지 않는다.
 slides/

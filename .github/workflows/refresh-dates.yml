@@ -35,7 +35,7 @@ jobs:
           fi
 
           echo "--- 변경 내용 ---"
-          git diff --unified=0 -- index.html | grep -E '^[+-].*(현재 ·|[0-9]+년|최종 수정)' || true
+          git diff --unified=0 -- index.html | grep -E '^[+-].*(현재<|[0-9]+년|최종 수정)' || true
 
           git config user.name  "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"

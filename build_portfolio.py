@@ -24,7 +24,8 @@ from datetime import date
 from pathlib import Path
 
 from build_site import (
-    DETAIL_PAGES, breaks, build_toc, chips, heading, inline, period, slug, split_kv,
+    DETAIL_PAGES, HEAD_COMMON, WORK_CARDS, breaks, build_toc, heading, inline, period,
+    render_nav, slug, split_kv,
 )
 
 ROOT = Path(__file__).parent
@@ -38,7 +39,7 @@ OUT_DIR = ROOT / "works"
 IMG_DIR = ROOT / "assets" / "works"
 
 # 메타 불릿에서 뽑아내는 키. 이 순서대로 헤더에 나열된다.
-META_KEYS = ("기간", "소속", "역할", "링크")
+META_KEYS = ("기간", "소속", "역할", "사용 기술", "링크")
 
 # 공개 전 차단 목록.
 # 앞의 셋은 build_site.py 와 동일한 개인정보 가드, 나머지는 프로젝트 소스에서
@@ -253,7 +254,8 @@ def render_table(rows: list) -> str:
         out += "<thead><tr>" + "".join(f"<th>{inline(c)}</th>" for c in head) + "</tr></thead>"
     out += "<tbody>"
     for row in body:
-        out += "<tr>" + "".join(f"<td>{inline(c)}</td>" for c in cells(row)) + "</tr>"
+        # '→ 실패' 로 끝난 시도는 흐리게 보인다 (실험 버전 표)
+        out += ('<tr class="fail">' if "실패" in row else "<tr>") + "".join(f"<td>{inline(c)}</td>" for c in cells(row)) + "</tr>"
     return out + "</tbody></table></div>"
 
 
@@ -306,58 +308,50 @@ PAGE = """<!DOCTYPE html>
 <meta property="og:description" content="__LEAD__">
 <meta property="og:type" content="article">
 <meta name="color-scheme" content="light">
-<meta name="theme-color" content="#ffffff">
-<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect x='12' y='12' width='76' height='76' rx='16' fill='%230077c8'/><text x='50' y='50' font-size='52' font-family='sans-serif' font-weight='700' fill='%23ffffff' text-anchor='middle' dominant-baseline='central'>TJ</text></svg>">
-<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<meta name="theme-color" content="#f4f6f8">
+__HEAD__
 <link rel="stylesheet" href="../assets/style.css">
 <script src="../assets/site.js" defer></script>
 </head>
 <body>
-<nav class="navbar">
-  <div class="navbar-inner">
-    <a class="navbar-brand" href="../index.html">@taejongK</a>
-    <ul class="navbar-links">
-      <li><a href="../index.html#history">History</a></li>
-      <li><a href="../index.html#works">Works</a></li>
-      <li><a href="https://github.com/taejongK" target="_blank" rel="noopener">GitHub</a></li>
-    </ul>
-  </div>
-</nav>
-
+<div class="wrap">
+__NAV__
 <div class="page">
 <article class="doc doc-detail" id="top">
-  <a class="back-link" href="../index.html#__BACK_ANCHOR__">← 지난 작업 목록으로</a>
+  <a class="back-link" href="../index.html#__BACK_ANCHOR__">작업 목록으로 돌아가기</a>
   <h1>__TITLE__</h1>
   __LEAD_HTML__
+  __OUTCOME__
   __META__
-  __STACK__
 __CONTENT__
   <footer class="doc-footer">
-    <p>최종 수정 __UPDATED__ · <a href="../index.html#__BACK_ANCHOR__">메인으로 돌아가기</a></p>
+    <p>최종 수정 __UPDATED__</p>
+    <p><a href="../index.html#__BACK_ANCHOR__">작업 목록으로 돌아가기</a></p>
   </footer>
 </article>
 __TOC__
+</div>
 </div>
 </body>
 </html>
 """
 
 
-def build_page(src: Path, back_anchor: str, name: str, pending: list) -> str:
+def build_page(src: Path, resume_title: str, name: str, pending: list) -> str:
     title, lead, meta, blocks = load_page(src)
     content = render_body(blocks, name, pending)
-
-    stack = meta.get("사용 기술", "")
-    stack_html = (f'<h6 class="label">사용 기술</h6><p class="stack">{chips(stack)}</p>'
-                  if stack else "")
+    back_anchor = slug(resume_title)
+    # 결과를 맨 위에 둔다. 문구는 첫 화면 목록과 같은 WORK_CARDS 의 What 한 줄이다.
+    outcome = WORK_CARDS[resume_title][1]
 
     return (PAGE
             .replace("__CONTENT__", content)
             .replace("__TOC__", build_toc(content))
             .replace("__LEAD_HTML__", f'<p class="lead">{breaks(inline(lead))}</p>' if lead else "")
             .replace("__META__", render_meta(meta))
-            .replace("__STACK__", stack_html)
+            .replace("__OUTCOME__", f'<p class="outcome">{outcome}</p>')
+            .replace("__HEAD__", HEAD_COMMON)
+            .replace("__NAV__", render_nav("../index.html"))
             .replace("__BACK_ANCHOR__", back_anchor)
             .replace("__UPDATED__", date.today().strftime("%Y.%m.%d"))
             # 제목·요약은 속성값으로도 들어가므로 마지막에, 이스케이프해서 치환한다.
@@ -385,7 +379,7 @@ def main():
         if not src.exists():
             missing.append(src.name)
             continue
-        page = build_page(src, slug(resume_title), name, pending)
+        page = build_page(src, resume_title, name, pending)
         # 원본도 커밋·배포되므로 주석까지 포함해 같은 가드를 건다.
         audit(src.name, src.read_text(encoding="utf-8") + page)
         pages.append((name, page))

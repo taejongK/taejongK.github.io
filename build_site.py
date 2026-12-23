@@ -37,24 +37,73 @@ except ImportError:
     pass
 
 # 사이트 카피 (이력서 본문이 아니라 편집 문구이므로 여기서 관리한다)
-GREETING = "AI Engineer 김태종"
-HERO_TITLE = "에이전트가 <em>무엇을 기억할지</em><br>설계하고, 평가로 증명합니다."   # HTML 허용
-HERO_LEAD = "장기기억 · 검색 랭킹 · 에이전트 아키텍처 · LLM 평가"
-# 히어로 아래 성과 요약. (회사, 문장) 최근순, HTML 허용.
-# 내용·수치는 resume.md 자기소개의 경력 요약 문단에서 옮긴 것이다. 그 문단을 고치면 여기도 고친다.
-HERO_RESULTS = [
-    ("버블탭", "캐릭터 챗봇(DAU 3,000)의 LLM 레이어를 맡고 있습니다. 기억 검색 "
-               "<strong>Precision@3 48%</strong>, 유해 콘텐츠 차단 <strong>F1 18% → 87%</strong>"),
-    ("브릭", "<strong>사내 첫 LLM 적용 사례</strong>를 만들어 사업화 검토의 근거가 됐습니다"),
-    ("알고리고", "졸음 탐지 모델로 <strong>현장 관리 인력을 절반</strong>으로 줄였습니다"),
-]
-# 첫 화면 Works 카드에 보일 세 줄 (Why · What · How). 전문은 resume.md 와 상세 페이지에 있다.
+HERO_TITLE = "긴 대화에서도<br>캐릭터가 잊지 않도록,<br>기억을 설계합니다."   # HTML 허용
+# 수치는 resume.md 자기소개의 경력 요약 문단(일 30만 챗)에서 옮긴 것이다.
+HERO_LEAD = ("AI 엔지니어 김태종입니다. 버블탭에서 <b>하루 30만 건의 대화</b>가 오가는 캐릭터 챗봇의 "
+             "기억 검색, 모델 평가, 콘텐츠 안전을 맡고 있습니다. 잘 됐는지는 숫자로 확인합니다.")
+# 첫 화면 시연. 대화와 순위는 설명용으로 지어낸 예시이고(화면에도 그렇게 적는다),
+# 신호 세 가지와 RRF 합산·상위 3개 선택은 resume.md 의 기억 검색 설명 그대로다.
+# 줄 순서는 세 순위를 RRF(k=60)로 합친 결과다. 순위를 고치면 순서와 pick/drop 도 다시 계산한다.
+HERO_DEMO = """<figure class="demo" aria-label="기억 검색 예시">
+    <p class="turn">132번째 턴</p>
+    <p class="said user">오늘 비 오네. 그때 그 우산, 아직 갖고 있어?</p>
+    <table class="mem">
+      <caption>캐릭터가 떠올릴 기억 후보와 신호별 순위</caption>
+      <thead><tr><th scope="col">기억</th><th scope="col">중요도</th><th scope="col">최근성</th><th scope="col">관련성</th></tr></thead>
+      <tbody>
+        <tr class="pick"><td><b class="sr-only">선택됨: </b><span>소나기 오던 날, 유저가 노란 우산을 빌려줬다</span><small>12턴</small></td><td>2</td><td>6</td><td>1</td></tr>
+        <tr class="pick"><td><b class="sr-only">선택됨: </b><span>우산을 돌려주기로 약속했다</span><small>41턴</small></td><td>1</td><td>5</td><td>3</td></tr>
+        <tr class="pick"><td><b class="sr-only">선택됨: </b><span>유저는 비 오는 날을 좋아한다</span><small>88턴</small></td><td>4</td><td>3</td><td>2</td></tr>
+        <tr class="drop"><td>오늘 야근이라고 했다<small>127턴</small></td><td>5</td><td>1</td><td>5</td></tr>
+        <tr class="drop"><td>고양이 이름은 보리<small>67턴</small></td><td>3</td><td>4</td><td>4</td></tr>
+        <tr class="drop"><td>좋아하는 음식은 떡볶이<small>103턴</small></td><td>6</td><td>2</td><td>6</td></tr>
+      </tbody>
+    </table>
+    <p class="said char">그 노란 우산? 돌려준다 해 놓고 아직 우리 집 현관에 있어. 비 오는 날 좋아하잖아, 오늘 들고 나갈게.</p>
+    <figcaption>설명을 위한 예시 대화입니다. 실제 검색도 같은 방식으로, 신호별 순위를 합쳐(RRF) 상위 3개를 고릅니다. 가장 오래된 기억이 1위가 될 수 있습니다.</figcaption>
+  </figure>"""
+# 첫 화면 대표 작업. {resume.md 의 프로젝트 제목: (이름, 한 일, 큰 숫자, 숫자 설명)}, HTML 허용.
+# 수치는 resume.md 에 있는 것만 쓴다. 제목이 resume.md 에 없으면 빌드가 멈춘다.
+# 큰 숫자에서 <mark> 는 결과, <span class="was"> 는 이전 값·단위다.
+FEATURED = {
+    "챗봇 장기기억 구조 설계 및 커스텀 기억 검색(RRF) 적용": (
+        "캐릭터 챗봇 장기기억",
+        "벡터 검색이 통하지 않는다는 것을 평가로 밝히고, 요약 구조와 직접 설계한 기억 검색으로 바꿨습니다.",
+        "<mark>68%</mark>",
+        "51~150턴 긴 대화의 기억 검색 Precision@3. 기억 추출 재현율은 58.9%에서 74.4%로."),
+    "자체 서빙 모델 콘텐츠 필터 개발 (CoT 기반)": (
+        "유해 콘텐츠 필터",
+        "자체 서빙 모델의 필터를 프롬프트만으로 구현했습니다. 15번의 실험을 거쳤습니다.",
+        '<span class="was">18% →</span> <mark>87%</mark>',
+        "미성년자 성적 콘텐츠 차단 F1. 실서비스 49.9만 건으로 평가셋을 만들었습니다."),
+    "이미지 검열 시스템 설계·구축 (판정 구조 설계 · clef-flash 직접 서빙 · 운영팀 검수 보조 도구)": (
+        "이미지 검열 시스템",
+        "운영 규정을 질문으로 옮기고, 분류 모델을 직접 서빙해 2단계로 판정합니다.",
+        '<mark>96%</mark> <span class="was">탐지,</span> <mark>0.7%</mark> <span class="was">오탐</span>',
+        "이미지 한 장에 0.2초. 운영팀 검수 도구로 쓰이고 있습니다."),
+    "프롬프트 해킹 시도 탐지 대시보드 개발 (룰 + LLM 2단계 판정)": (
+        "프롬프트 해킹 탐지",
+        "룰은 후보만 고르고 LLM이 채점하게 나눠, 표본이 아닌 전수 판정으로 바꿨습니다.",
+        '<span class="was">29만 건 →</span> <mark>10건</mark>',
+        "하루 대화 전체에서 추린 의심 건수. 판정 비용은 하루 $3.83입니다."),
+    "검색 랭킹 개선안 설계 및 평가 체계 구축": (
+        "검색 랭킹 개선",
+        "측정한 적 없던 월 15만 건 검색에 평가 체계부터 세웠습니다.",
+        "<mark>+3.6 ~ 6.8p</mark>",
+        "오프라인 Precision@10. 여섯 조합 중 다섯에서 유의했습니다."),
+}
+# 작업마다 세 줄 (Why · What · How). 전체 작업 목록은 Why 와 What 을, 상세 페이지는 What 을 쓴다.
+# How 는 지금 화면에 쓰지 않는다. 전문은 resume.md 와 상세 페이지에 있다.
 # 수치는 resume.md 에 있는 것만 쓴다. resume.md 의 프로젝트 제목이 바뀌면 빌드가 멈춘다.
 WORK_CARDS = {
     "이미지 검열 시스템 설계·구축 (판정 구조 설계 · clef-flash 직접 서빙 · 운영팀 검수 보조 도구)": (
         "채팅 이미지를 업로드 직후 1초 안에 판정해야 했고, 운영팀은 어드민 밖 판정 결과를 다시 확인하는 이중 작업 중이었음",
         "평가셋 <strong>탐지율 96% · 오탐률 0.7%</strong>, 이미지 1장 0.2초로 목표 충족. 운영팀 검수 도구로 사내 운영 중",
         "규정을 질문으로 옮기고, 확률을 내는 결정 모델을 직접 서빙해 분류 → 사유 2단계로 판정함"),
+    "대화 중 이미지 매칭 로직 개선 (clef-flash 후보 선택 · 후보 수 연동 임계 · 장애 대비)": (
+        "후보 이미지가 많은 캐릭터일수록 대화 중 이미지가 노출되는 비율이 낮아졌음",
+        "후보 수에 연동되는 임계 <strong>T = 0.91 / n^0.49</strong>로 운영 로그 약 59만 건의 구간별 노출률이 54 ~ 67%로 평평해짐을 확인",
+        "결정 모델을 vLLM으로 서빙하고, 정답셋 1,200건에서 분위 회귀로 임계 식을 구해 운영 로그로 검증함"),
     "Chat Arena 개발 (사람 블라인드 투표 기반 모델·프롬프트 비교)": (
         "모델·프롬프트를 사람이 같은 맥락에서 비교한 데이터가 없었음",
         "기존 아레나와 점수 산식 일치 확인(무작위 50회 비교 차이 0), 공용 서버 반영 후 사내 6명 QA 진행",
@@ -129,26 +178,7 @@ WORK_CARDS = {
         "클래스별로 모델을 나누고, 파손 부위 crop 증강과 출력 채널 분리를 적용함"),
 }
 
-# 첫 화면 역량 카드 문구. resume.md 의 긴 설명은 제출용 이력서에만 쓴다.
-CAP_SHORT = {   # (항목, 한 줄 설명)
-    "Memory & Retrieval": [
-        ("장기기억", "벡터 검색 한계 규명 → 요약 구조로 전환"),
-        ("기억 검색", "다중 신호 RRF · Precision@3 48%"),
-        ("검색 랭킹", "Precision@10 최대 +6.8p"),
-    ],
-    "Evaluation": [
-        ("Chat Arena", "블라인드 쌍대 비교 · Bradley-Terry"),
-        ("검색 평가", "LLM 판정 · 부트스트랩 신뢰구간"),
-        ("LLM-as-judge", "규칙 + LLM 채점, 사람 평가로 보정"),
-    ],
-    "Safety & Content Moderation": [
-        ("콘텐츠 필터", "F1 18% → 87%"),
-        ("이미지 검열", "탐지율 96% · 오탐률 0.7%"),
-        ("해킹 탐지", "하루 29만 건 → 의심 10건"),
-    ],
-}
-
-# 위 요약으로 옮겨 간 문단의 첫머리. About 에서는 중복이라 뺀다.
+# 경력 요약 문단의 첫머리. 숫자 목록과 겹쳐서 소개에서는 뺀다.
 ABOUT_MOVED = "알고리고에서는"
 
 # ── 프로젝트 상세 페이지 ──────────────────────────────────────────────
@@ -170,10 +200,8 @@ DETAIL_PAGES = {
 }
 DETAIL_DIR = "works"
 
-# 상단 네비 우측 링크. (라벨, URL). 블로그·LinkedIn 이 생기면 여기 추가.
-NAV_LINKS = [
-    ("GitHub", "https://github.com/taejongK"),
-]
+# 연락 섹션의 LinkedIn 링크. 빼려면 None.
+LINKEDIN_URL = "https://www.linkedin.com/in/%ED%83%9C%EC%A2%85-%EA%B9%80-13347a185/"
 
 # ── 프로필 사진 ───────────────────────────────────────────────────────
 # 원본(인쇄용 고해상도)은 커밋하지 않고, 여기서 웹용 파생본만 만들어 공개한다.
@@ -229,15 +257,6 @@ def inline(text: str) -> str:
     out = re.sub(r"\*\*(.+?)\*\*", r"<strong>\1</strong>", out)
     out = re.sub(r"`(.+?)`", r"<code>\1</code>", out)
     return out
-
-
-def chips(text: str) -> str:
-    """'LangChain, FastAPI, React(Vite + TypeScript)' → 칩 span 나열.
-
-    괄호 안의 쉼표는 항목 구분자가 아니므로 건너뛴다.
-    """
-    items = [t.strip() for t in re.split(r",\s*(?![^()]*\))", text) if t.strip()]
-    return "".join(f'<span class="chip">{html.escape(t)}</span>' for t in items)
 
 
 def slug(text: str) -> str:
@@ -360,8 +379,8 @@ def split_period(title):
 
 
 # ── 렌더링 ────────────────────────────────────────────────────────────
-# 한 페이지 회사 소개서 구성: 히어로 → 01 About → 02 History → 03 Capabilities
-# → 04 Works → 05 Contact. 섹션 id 는 영문이라 링크가 짧고 안정적이다.
+# 구성: 히어로(기억 검색 시연) → 숫자로 확인한 것들 → 소개 → 전체 작업 → 일한 곳 → 연락.
+# 섹션 id 는 영문이라 링크가 짧고 안정적이다.
 
 # 총 경력 합산에서 빼는 직위. 목록에는 그대로 남긴다. 기록은 유지하고 합산만 제외
 # (resume.md 작성 메모 24번).
@@ -371,16 +390,33 @@ EXCLUDED_FROM_TOTAL = ("인턴", "프리랜서")
 # '문제 / 방법 / 결과' 가 현재 표준. 나머지는 구 문서 호환용이다.
 CONTENT_LABELS = ("문제", "방법", "결과", "해결", "성과", "역할",
                   "Problem", "Methods", "Result")
-RESULT_LABELS = ("결과", "성과", "Result")
 
 # 기술 스택 라벨. resume.md 는 '사용 기술' 을 쓰고, 구 표기도 받는다.
 STACK_LABELS = ("사용 기술", "기술", "Skills")
 
 
-def section_head(num: str, sid: str, eyebrow: str, title: str) -> str:
-    """'01 / About' 머리말 + 큰 제목."""
-    return (f'<header class="sec-head"><p class="eyebrow"><span class="num">{num}</span>'
-            f' / {html.escape(eyebrow)}</p><h2 id="{sid}">{title}</h2></header>')
+def section_head(sid: str, title: str, sub: str = "") -> str:
+    """섹션 제목과 (있으면) 한 줄 설명. 제목 id 가 상단 메뉴의 이동 지점이다."""
+    return (f'<header class="sec-head"><h2 id="{sid}">{title}</h2>'
+            + (f'<p class="sec-sub">{sub}</p>' if sub else "") + "</header>")
+
+
+# 상세 페이지(build_portfolio.py)도 같은 머리말과 메뉴를 쓴다. 따로 두면 두 곳이 어긋난다.
+HEAD_COMMON = """<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect x='12' y='12' width='76' height='76' rx='10' fill='%2316181d'/><text x='50' y='50' font-size='52' font-family='sans-serif' font-weight='700' fill='%23ffe14a' text-anchor='middle' dominant-baseline='central'>TJ</text></svg>">
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/wanteddev/wanted-sans@v1.0.3/packages/wanted-sans/fonts/webfonts/variable/split/WantedSansVariable.min.css">"""
+NAV = [("작업", "results"), ("소개", "about"), ("일한 곳", "history"), ("연락", "contact")]
+
+
+def render_nav(home: str = "") -> str:
+    """상단 메뉴. home 은 첫 화면까지의 상대 경로(상세 페이지에서는 '../index.html')."""
+    links = "".join(f'<a href="{home}#{sid}">{label}</a>' for label, sid in NAV)
+    return (f'<header class="top"><a class="brand" href="{home or "#top"}">김태종</a>'
+            f'<nav class="navbar-links" aria-label="주요 메뉴">{links}</nav></header>')
+
+
+def task_title(task: Bullet) -> str:
+    return re.sub(r"<[^>]+>", "", inline(task.text))
 
 
 def load_profile(sections):
@@ -473,39 +509,36 @@ def task_body(t: dict) -> str:
     return out
 
 
-def task_summary(t: dict) -> str:
-    """카드에 보일 한 줄: 결과 본문, 없으면 결과 첫 항목."""
-    for label, text, subs in t["blocks"]:
-        if label in RESULT_LABELS:
-            return inline(text or (subs[0] if subs else ""))
-    return ""
-
-
-def render_hero(profile):
-    name = profile.get("성명", "김태종")
-    photo = build_photo()
-    photo_html = (
-        f'<img class="hero-photo" src="assets/{photo}" alt="{html.escape(name)}"'
-        f' width="{PHOTO_BOX[0] // 2}" height="{PHOTO_BOX[1] // 2}">' if photo else "")
-    results_html = "".join(
-        f'<li><span class="k">{html.escape(k)}</span><span class="v">{breaks(v)}</span></li>'
-        for k, v in HERO_RESULTS)
+def render_hero():
     return f"""
 <section class="hero" id="top">
   <div class="hero-text">
-    <p class="eyebrow">{html.escape(GREETING)}</p>
     <h1>{HERO_TITLE}</h1>
-    <p class="hero-lead">{html.escape(HERO_LEAD)}</p>
-    <p class="hero-cta"><a class="btn btn-primary" href="#works">지난 작업 보기</a>
-      <a class="btn" href="#contact">연락하기</a></p>
+    <p class="hero-lead">{HERO_LEAD}</p>
+    <p class="hero-cta"><a class="btn" href="#results">작업과 결과 보기</a><a href="#contact">연락하기</a></p>
   </div>
-  {photo_html}
+  {HERO_DEMO}
 </section>
-<ul class="results" aria-label="주요 성과">{results_html}</ul>
 """
 
 
-def render_about(paras):
+def render_results(known):
+    """대표 작업: 왼쪽에 한 일, 오른쪽에 측정한 숫자. 상세 페이지가 없으면 아래 목록의 그 줄로 간다."""
+    items = ""
+    for title, (name, desc, fig, cap) in FEATURED.items():
+        if title not in known:
+            sys.exit(f"중단: FEATURED 의 '{title}' 가 resume.md 에 없습니다.")
+        href = (f"{DETAIL_DIR}/{DETAIL_PAGES[title]}.html" if title in DETAIL_PAGES
+                else f"#{slug(title)}")
+        items += (f'<li><a href="{href}"><div><h3>{name}</h3><p>{desc}</p></div>'
+                  f'<div><p class="fig">{fig}</p><p>{cap}</p></div></a></li>')
+    return ('<section class="sec" aria-labelledby="results">'
+            + section_head("results", "숫자로 확인한 것들",
+                           "대부분 기획부터 구현, 검증까지 혼자 맡았습니다. 항목을 누르면 과정이 나옵니다.")
+            + f'<ul class="ledger">{items}</ul></section>')
+
+
+def render_about(paras, photo):
     statement, prose, principles = "", [], []
     for p in paras:
         lone = re.fullmatch(r"\*\*(.+)\*\*", p)
@@ -516,19 +549,66 @@ def render_about(paras):
             principles.append((lead.group(1), lead.group(2)))
         else:
             prose.append(p)
-    # 문단 첫머리가 바뀌면 조용히 중복 노출되므로 빌드를 멈춘다
+    # 이 문단은 숫자 목록(FEATURED · 전체 작업)과 겹쳐서 뺀다. 첫머리가 바뀌면 조용히 다시 나오므로 빌드를 멈춘다
     if not any(p.startswith(ABOUT_MOVED) for p in prose):
-        sys.exit(f"중단: '{ABOUT_MOVED}' 로 시작하는 문단이 없습니다. ABOUT_MOVED 와 HERO_RESULTS 를 확인하세요.")
+        sys.exit(f"중단: '{ABOUT_MOVED}' 로 시작하는 문단이 없습니다. ABOUT_MOVED 를 확인하세요.")
     prose = [p for p in prose if not p.startswith(ABOUT_MOVED)]
-    stmt = re.sub(r"([,?]) ", r"\1<br>", inline(statement))   # 쉼표·물음표에서 줄을 나눈다
-    cards = "".join(
-        f'<li class="card"><h3>{inline(h)}</h3><p>{inline(b)}</p></li>' for h, b in principles)
-    return (f'<section class="sec" aria-labelledby="about">'
-            + section_head("01", "about", "About", "어떤 사람인가")
-            + (f'<p class="statement">{stmt}</p>' if statement else "")
-            + '<div class="prose">' + "".join(f"<p>{inline(p)}</p>" for p in prose) + "</div>"
-            + (f'<h3 class="sub">일하는 방식</h3><ul class="cards cards-3">{cards}</ul>' if cards else "")
+    stmt = re.sub(r"([,?]) ", r"\1<br>", inline(statement)) or "소개"   # 쉼표·물음표에서 줄을 나눈다
+    photo_html = (f'<img class="photo" src="assets/{photo}" alt="김태종" loading="lazy"'
+                  f' width="{PHOTO_BOX[0] // 2}" height="{PHOTO_BOX[1] // 2}">' if photo else "")
+    cards = "".join(f"<li><h4>{inline(h)}</h4><p>{inline(b)}</p></li>" for h, b in principles)
+    return ('<section class="sec" aria-labelledby="about">'
+            + section_head("about", stmt)
+            + f'<div class="about"><div class="prose">'
+            + "".join(f"<p>{inline(p)}</p>" for p in prose) + f"</div>{photo_html}</div>"
+            + (f'<h3 class="sub">일하는 방식</h3><ul class="principles">{cards}</ul>' if cards else "")
             + "</section>")
+
+
+def render_works(companies, side):
+    """전체 작업: 한 줄에 기간 · 제목과 문제 · 결과. 상세 페이지가 있으면 그리로, 없으면 그 자리에서 펼친다."""
+    def row(task, org):
+        t = parse_task(task)
+        title_txt = task_title(task)
+        sid = slug(title_txt)   # 상세 페이지의 '돌아가기' 가 이 id 로 온다
+        detail = DETAIL_PAGES.get(title_txt)
+        if title_txt not in WORK_CARDS:
+            sys.exit(f"중단: WORK_CARDS 에 '{title_txt}' 가 없습니다. 첫 화면 세 줄 요약을 추가하세요.")
+        why, what, _how = WORK_CARDS[title_txt]
+        short = re.sub(r"\s*\([^()]*\)$", "", title_txt)        # 제목 끝 괄호 설명은 첫 화면에서 뺀다
+        dates = re.findall(r"\d{4}\.\d{2}", t["when"])
+        when = (f"{dates[0]} ~ {dates[-1]}" if len(dates) > 1 and dates[0] != dates[-1]
+                else dates[0] if dates else t["when"])
+        cells = (f'<span class="row-when"><time>{html.escape(when)}</time>'
+                 f'{html.escape(org.replace("(주)", ""))}</span>'
+                 f'<span class="row-title"><b>{html.escape(short)}</b><small>{why}</small></span>'
+                 f'<span class="row-what">{what}</span>')
+        if detail:
+            return (f'<li id="{sid}"><a class="row" href="{DETAIL_DIR}/{detail}.html">{cells}'
+                    f'<span class="row-go">상세 페이지</span></a></li>')
+        # 상세 페이지가 없는 작업만 이력서 전문을 접어서 둔다
+        return (f'<li id="{sid}"><details><summary><span class="row">{cells}'
+                f'<span class="row-go plus">펼치기</span></span></summary>'
+                f'<div class="work-body">{task_body(t)}</div></details></li>')
+
+    rows = [row(t, c["company"]) for c in companies for t in c["tasks"]]
+    rows += [row(t, "사이드 프로젝트") for t in side]
+    return ('<section class="sec" aria-labelledby="works">'
+            + section_head("works", f"전체 작업 {len(rows)}건",
+                           "최근 것부터입니다. 줄을 누르면 상세 페이지로 가거나 문제, 방법, 결과가 펼쳐집니다.")
+            + f'<ol class="rows works">{"".join(rows)}</ol></section>')
+
+
+def tool_lines(sections):
+    """핵심 기술 요약의 **[Tools]** 아래 '이름: A, B' 줄들."""
+    out, on = [], False
+    for line in find(sections, "핵심 기술 요약")["lines"]:
+        s = line.strip()
+        if s.startswith("**["):
+            on = s == "**[Tools]**"
+        elif on and s.startswith("- "):
+            out.append(s[2:])
+    return out
 
 
 def render_history(sections, companies, rows, total):
@@ -539,127 +619,46 @@ def render_history(sections, companies, rows, total):
         comp = parts[0]
         c = info.get(comp)
         desc = ""
-        if c and comp not in seen:
+        if c and comp not in seen:   # 같은 회사가 두 줄이면 설명은 첫 줄에만
             seen.add(comp)
-            facts = c["facts"]
-            if facts.get("사업소개"):
-                desc += f'<p class="tl-desc">{inline(facts["사업소개"])}</p>'
-            if facts.get("담당업무"):
-                desc += f'<p class="tl-role">{inline(facts["담당업무"])}</p>'
-        tag = '<span class="tag">합산 제외</span>' if excluded else ""
-        items += (f'<li class="tl-item{" excluded" if excluded else ""}">'
-                  f'<p class="tl-when">{html.escape(span)}'
-                  f'{" · " + html.escape(dur) if dur else ""}</p>'
-                  f'<h3>{inline(comp)} {tag}</h3>'
-                  f'<p class="tl-org">{html.escape(" · ".join(parts[1:]))}</p>{desc}</li>')
+            desc = "<br>".join(inline(c["facts"][k]) for k in ("사업소개", "담당업무") if c["facts"].get(k))
+        items += (f'<li><div class="row"><span class="row-when"><time>{html.escape(span)}</time>'
+                  f'{html.escape(dur)}{" (합산 제외)" if excluded else ""}</span>'
+                  f'<span class="row-title"><b>{inline(comp.replace("(주)", ""))}</b>'
+                  f'<small>{html.escape(", ".join(parts[1:]))}</small></span>'
+                  f'<span class="row-what">{desc}</span></div></li>')
 
     extra = ""
     for title in ("학력 사항", "교육이수 사항", "과외 활동", "병역 사항"):
         sec = find(sections, title)
         if sec:
             lis = "".join(f"<li>{inline(b.text)}</li>" for b in parse_bullets(sec["lines"]))
-            extra += f'<div class="bg-group"><h4>{html.escape(title)}</h4><ul>{lis}</ul></div>'
+            extra += f'<div class="bg-group"><h3>{html.escape(title)}</h3><ul>{lis}</ul></div>'
+    tools = tool_lines(sections)
+    if tools:
+        extra += ('<div class="bg-group"><h3>도구</h3><ul>'
+                  + "".join(f"<li>{inline(t)}</li>" for t in tools) + "</ul></div>")
 
-    total_html = (f'<p class="sec-note">총 경력 <strong>{html.escape(fmt_months(total))}</strong>'
-                  f' (인턴·프리랜서 제외)</p>' if total else "")
-    return (f'<section class="sec" aria-labelledby="history">'
-            + section_head("02", "history", "History", "연혁") + total_html
-            + f'<ol class="timeline">{items}</ol>'
-            + f'<h3 class="sub">학력 · 교육 · 활동</h3><div class="bg-grid">{extra}</div>'
-            + "</section>")
-
-
-def render_capabilities(sections):
-    sec = find(sections, "핵심 기술 요약")
-    out = ""
-    group, cards, tools = None, [], []
-
-    def flush():
-        nonlocal out
-        if group is None:
-            return
-        out += f'<div class="cap-group"><h3 class="sub">{html.escape(group)}</h3>'
-        if cards:
-            cols = 3 if len(cards) == 3 else 2   # 핵심 역량 3개는 한 줄에
-            out += f'<ul class="cards cards-{cols}">{"".join(cards)}</ul>'
-        if tools:
-            out += '<dl class="tools">' + "".join(
-                f"<div><dt>{html.escape(k)}</dt><dd class=\"stack\">{chips(v)}</dd></div>"
-                for k, v in tools) + "</dl>"
-        out += "</div>"
-
-    for line in sec["lines"]:
-        s = line.strip()
-        cat = re.match(r"^\*\*\[(.+)\]\*\*$", s)
-        if cat:
-            flush()
-            group, cards, tools = cat.group(1), [], []
-        elif s.startswith("- ") and group is not None:
-            bold = re.match(r"^\*\*(.+?)\*\*:\s*(.*)$", s[2:])   # split_kv 는 12자 제한이라 따로 본다
-            k, v = (bold.group(1), bold.group(2)) if bold else split_kv(s[2:])
-            if k and not bold:
-                tools.append((k, v))            # 'Frameworks: A, B' 같은 도구 나열
-            else:
-                title = f"<h4>{html.escape(k)}</h4>" if k else ""
-                body = (f'<ul>{"".join(f"<li><strong>{h}</strong><span>{d}</span></li>" for h, d in CAP_SHORT[k])}</ul>'
-                        if k in CAP_SHORT else f'<p>{inline(v)}</p>')
-                cards.append(f'<li class="card">{title}{body}</li>')
-    flush()
-    return (f'<section class="sec" aria-labelledby="capabilities">'
-            + section_head("03", "capabilities", "Capabilities", "역량") + out + "</section>")
-
-
-def render_works(companies, side):
-    def card(task, org):
-        t = parse_task(task)
-        title_txt = re.sub(r"<[^>]+>", "", inline(task.text))
-        sid = slug(title_txt)
-        detail = DETAIL_PAGES.get(title_txt)
-        if title_txt not in WORK_CARDS:
-            sys.exit(f"중단: WORK_CARDS 에 '{title_txt}' 가 없습니다. 첫 화면 세 줄 요약을 추가하세요.")
-        why, what, how = WORK_CARDS[title_txt]
-        short = re.sub(r"\s*\([^()]*\)$", "", title_txt)        # 제목 끝 괄호 설명은 첫 화면에서 뺀다
-        dates = re.findall(r"\d{4}\.\d{2}", t["when"])
-        when = (f"{dates[0]} ~ {dates[-1]}" if len(dates) > 1 and dates[0] != dates[-1]
-                else dates[0] if dates else t["when"])
-        rows = "".join(f"<div><dt>{k}</dt><dd>{breaks(v)}</dd></div>"
-                       for k, v in (("Why", why), ("What", what), ("How", how)))
-        if detail:
-            more = (f'<p class="work-actions"><a class="btn btn-primary btn-sm" '
-                    f'href="{DETAIL_DIR}/{detail}.html">상세 페이지 →</a></p>')
-        else:   # 상세 페이지가 없는 작업만 이력서 전문을 접어서 둔다
-            more = (f'<details><summary>전체 내용 펼치기</summary>'
-                    f'<div class="work-body">{task_body(t)}</div></details>')
-        return (f'<li class="work" id="{sid}">'
-                f'<p class="work-meta">{html.escape(org)}{" · " + html.escape(when) if when else ""}</p>'
-                f'<h3>{html.escape(short)}</h3>'
-                f'<dl class="wwh">{rows}</dl>{more}</li>')
-
-    items = "".join(card(t, c["company"]) for c in companies for t in c["tasks"])
-    items += "".join(card(t, "사이드 프로젝트") for t in side)
-    return (f'<section class="sec" aria-labelledby="works">'
-            + section_head("04", "works", "Works", "지난 작업")
-            + f'<ol class="works">{items}</ol></section>')
+    sub = (f"총 경력 {html.escape(fmt_months(total))}입니다. 인턴과 프리랜서 기간은 합산하지 않았습니다."
+           if total else "")
+    return ('<section class="sec history" aria-labelledby="history">'
+            + section_head("history", "일한 곳", sub)
+            + f'<ol class="rows">{items}</ol><div class="bg-grid">{extra}</div></section>')
 
 
 def render_contact(profile):
-    rows = []
-    if profile.get("이메일"):
-        rows.append(("이메일", f'<a href="mailto:{html.escape(profile["이메일"])}">'
-                             f'{html.escape(profile["이메일"])}</a>'))
-    if profile.get("전화번호"):
-        rows.append(("연락처", f'<a href="tel:{profile["전화번호"].replace("-", "")}">'
-                             f'{html.escape(profile["전화번호"])}</a>'))
+    """공개 사이트에는 이메일과 프로필 링크만 싣는다. 전화번호·주소는 resume_private.md(비공개)에 있다."""
+    mail = profile.get("이메일", "")
+    links = []
     if profile.get("Github"):
-        gh = profile["Github"]
-        rows.append(("GitHub", f'<a href="{html.escape(gh)}" target="_blank" rel="noopener">'
-                             f'{html.escape(gh.replace("https://", ""))}</a>'))
-    if profile.get("생년월일"):
-        rows.append(("생년월일", html.escape(profile["생년월일"])))
-    lis = "".join(f'<li><span class="k">{k}</span><span class="v">{v}</span></li>' for k, v in rows)
-    return (f'<section class="sec contact" aria-labelledby="contact">'
-            + section_head("05", "contact", "Contact", "함께 일하고 싶다면")
-            + f'<ul class="contact-list">{lis}</ul></section>')
+        links.append(("GitHub", profile["Github"]))
+    if LINKEDIN_URL:
+        links.append(("LinkedIn", LINKEDIN_URL))
+    return ('<section class="sec contact" aria-labelledby="contact">'
+            + section_head("contact", "함께 일하고 싶다면")
+            + (f'<a class="mailto" href="mailto:{html.escape(mail)}">{html.escape(mail)}</a>' if mail else "")
+            + "<p>" + "".join(f'<a href="{html.escape(u)}" target="_blank" rel="noopener">{k}</a>'
+                              for k, u in links) + "</p></section>")
 
 
 def build_toc(content):
@@ -682,37 +681,26 @@ PAGE = """<!DOCTYPE html>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>김태종 | AI Engineer</title>
-<meta name="description" content="에이전트의 기억·검색 계층을 설계하고 평가로 증명하는 AI 엔지니어. 장기기억, 검색 랭킹, 에이전트 아키텍처.">
+<meta name="description" content="캐릭터 챗봇이 긴 대화에서도 잊지 않도록 기억을 설계하는 AI 엔지니어. 장기기억, 검색 랭킹, 모델 평가, 콘텐츠 안전.">
 <meta property="og:title" content="김태종 | AI Engineer">
-<meta property="og:description" content="에이전트의 기억·검색 계층을 설계하고 평가로 증명하는 AI 엔지니어. 장기기억, 검색 랭킹, 에이전트 아키텍처.">
+<meta property="og:description" content="캐릭터 챗봇이 긴 대화에서도 잊지 않도록 기억을 설계하는 AI 엔지니어. 장기기억, 검색 랭킹, 모델 평가, 콘텐츠 안전.">
 <meta property="og:type" content="profile">
 <meta name="color-scheme" content="light">
-<meta name="theme-color" content="#ffffff">
-<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect x='12' y='12' width='76' height='76' rx='16' fill='%230077c8'/><text x='50' y='50' font-size='52' font-family='sans-serif' font-weight='700' fill='%23ffffff' text-anchor='middle' dominant-baseline='central'>TJ</text></svg>">
-<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<meta name="theme-color" content="#f4f6f8">
+__HEAD__
 <link rel="stylesheet" href="assets/style.css">
 <script src="assets/site.js" defer></script>
 </head>
 <body>
-<nav class="navbar">
-  <div class="navbar-inner">
-    <a class="navbar-brand" href="#top">@taejongK</a>
-    <ul class="navbar-links">
-      <li><a href="#about">About</a></li>
-      <li><a href="#history">History</a></li>
-      <li><a href="#capabilities">Capabilities</a></li>
-      <li><a href="#works">Works</a></li>
-      <li><a href="#contact">Contact</a></li>
-    </ul>
-  </div>
-</nav>
-<main class="site">
+<div class="wrap">
+__NAV__
+<main>
 __CONTENT__
-  <footer class="doc-footer">
-    <p>최종 수정 __UPDATED__</p>
-  </footer>
 </main>
+<footer class="doc-footer">
+  <p>최종 수정 __UPDATED__</p>
+</footer>
+</div>
 <script>
 /* 로드 시점의 #앵커 이동 보정.
    웹폰트와 사진이 늦게 들어오면서 문서 높이가 바뀌면 브라우저가 처음 시도한
@@ -749,17 +737,24 @@ def main():
 
     sections = load_document()
     profile, paras = load_profile(sections)
+    # resume.md 는 /resume.md 로도 열린다. 전화번호·주소는 resume_private.md(비공개)에만 둔다.
+    private = [k for k in ("전화번호", "주소") if k in profile]
+    if private:
+        sys.exit(f"중단: 공개 원본 resume.md 의 개인신상에 {private} 가 있습니다. resume_private.md 로 옮기세요.")
     companies, side = load_experience(sections)
     rows, total = tenure_rows(sections)
+    known = {task_title(t) for c in companies for t in c["tasks"]} | {task_title(t) for t in side}
     content = (
-        render_hero(profile)
-        + render_about(paras)
-        + render_history(sections, companies, rows, total)
-        + render_capabilities(sections)
+        render_hero()
+        + render_results(known)
+        + render_about(paras, build_photo())
         + render_works(companies, side)
+        + render_history(sections, companies, rows, total)
         + render_contact(profile)
     )
     page = (PAGE.replace("__CONTENT__", content)
+                .replace("__HEAD__", HEAD_COMMON)
+                .replace("__NAV__", render_nav())
                 .replace("__UPDATED__", date.today().strftime("%Y.%m.%d")))
     # 검사를 먼저 한다. 쓰고 나서 검사하면 차단에 실패해도 민감 정보가 디스크에 남는다.
     leaked = [w for w in BANNED_WORDS if w in page]
