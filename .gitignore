@@ -43,6 +43,11 @@ applications/
 .omc/
 .claude/
 CLAUDE.md
+AGENTS.md
+AGENTS.override.md
+.agents/
+.codex/
+__pycache__/
 
 # ── OS / 편집기 ────────────────────────────────────────────
 .DS_Store
